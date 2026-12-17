@@ -1,0 +1,24 @@
+﻿namespace MFZLibCore.Classes.BaseClasses
+{
+    /// <summary>
+    /// класс предтавления видео в JSON
+    /// </summary>
+    public class Video
+    {
+        public Guid Id { get; set; } = Guid.NewGuid(); // уникальный идентификатор видео
+        public string Title { get; set; } 
+        public string FilePath { get; set; }
+        public TimeSpan Duration { get; set; } // длительность видео
+
+        public DateOnly StatrDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+
+        public int PriorityGroup { get; set; } // 1,2,3,4 - приоритетная группа видео (1 - самая высокая, 4 - самая низкая)
+
+        public bool isMandatory { get; set; } // если true, то видео обязательно должно быть включено в плейлист, если false - видео может быть включено в плейлист, но не обязательно
+
+        public bool IsShown { get; set; } // если true, то видео уже было показано в плейлисте, если false - видео еще не было показано в плейлисте
+
+        public string? HelperTag { get; set; } // вспомогательный тег для поиска видео по определенным критериям (например, по теме, жанру, автору и т.д.)
+    }
+}

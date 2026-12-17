@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MFZ/MFZ.csproj" />
+  <Project Path="MFZLib/MFZLib.csproj" />
+  <Project Path="MFZLibCore/MFZLibCore.csproj" />
+</Solution>
