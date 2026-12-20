@@ -3,7 +3,7 @@ using MFZLib.Rules;
 
 namespace MFZLibCore.Interfaces
 {
-    internal interface IMetaDataStorage
+    public interface IMetaDataStorage
     {
         Task<List<Video>> LoadCatalogAsync(string directoryPath, CancellationToken ct = default); // загрузка каталога видео из указанной директории
         Task SaveCatalogAsync(string directoryPath, IEnumerable<Video> items, CancellationToken ct = default); // сохранение каталога видео в указанную директорию

@@ -18,5 +18,11 @@
         public TimeSpan Deviation => TotalDuration - TargetDuration; // отклонение от целевой длительности (может быть отрицательным, если плейлист короче целевой длительности)
 
         public bool IsWithinTolerance => Deviation.Duration() <= AllowedDeviation; // проверка, находится ли отклонение в пределах допустимого диапазона
+
+        public void Reindex()
+        {
+            for (int i = 0; i < Slots.Count; i++)
+                Slots[i].Order = i + 1;
+        }
     }
 }
