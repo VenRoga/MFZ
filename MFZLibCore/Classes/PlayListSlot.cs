@@ -4,13 +4,13 @@ using MFZLib.Enums;
 namespace MFZLibCore.Classes
 {
     /// <summary>
-    /// представление слота плейлиста, содержащего видео и его источникй
+    /// Позиция в видеоряде: ролик и то, как он туда попал.
     /// </summary>
     public class PlayListSlot
     {
-        public int Order { get; set; } // порядок слота в плейлисте (начиная с 0)
-        public Video Video { get; set; } = new(); // видео, которое будет показано в этом слоте
-        public SlotSourceEnum Source { get; set; } // источник видео (например, из каталога, из обязательного списка и т.д.)
-        public bool IsLockedByUser { get; set; } // если true, то слот заблокирован пользователем и не может быть изменен при автоматическом построении плейлиста, если false - слот может быть изменен при автоматическом построении плейлиста
+        public int Order { get; set; } // порядковый номер в ряду (начиная с 1, см. PlayList.Reindex)
+        public Video Video { get; set; } = new(); // ролик; в файле ряда хранится его копия на момент сохранения
+        public SlotSourceEnum Source { get; set; } // откуда взят: обязательный, группа 1–4, вручную
+        public bool IsLockedByUser { get; set; } // зарезервировано: закрепление позиции пользователем (пока не используется)
     }
 }

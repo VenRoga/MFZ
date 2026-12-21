@@ -1,26 +1,31 @@
-﻿namespace MFZLibCore.Classes.BaseClasses
+﻿using System.Text.Json.Serialization;
+
+namespace MFZLibCore.Classes.BaseClasses
 {
     /// <summary>
-    /// класс предтавления видео в JSON
+    /// Карточка видео в каталоге (catalog.json). В ТЗ — VideoItem.
     /// </summary>
     public class Video
     {
         public Guid Id { get; set; } = Guid.NewGuid(); // уникальный идентификатор видео
-        public string Title { get; set; }
-        public string FilePath { get; set; }
-        public TimeSpan Duration { get; set; } // длительность видео
+        public string Title { get; set; } = string.Empty; // отображаемое название
+        public string FilePath { get; set; } = string.Empty; // полный путь к файлу на диске
+        public TimeSpan Duration { get; set; } // длительность; TimeSpan.Zero — длительность не известна
 
-        public DateOnly StartDate { get; set; }
-        public DateOnly? EndDate { get; set; }
+        public DateOnly StartDate { get; set; } // с какого числа показывать
+        public DateOnly? EndDate { get; set; } // по какое число; обязательна для групп 1–3, для группы 4 может быть пустой
 
-        public int PriorityGroup { get; set; } // 1,2,3,4 - приоритетная группа видео (1 - самая высокая, 4 - самая низкая)
+        public int PriorityGroup { get; set; } = 4; // 1, 2, 3 или 4 (1 — самая высокая)
 
-        public bool IsMandatory { get; set; } // если true, то видео обязательно должно быть включено в плейлист, если false - видео может быть включено в плейлист, но не обязательно
+        public bool IsMandatory { get; set; } // «100% включить в видеоряд»
 
-        public bool IsShown { get; set; } // если true, то видео уже было показано в плейлисте, если false - видео еще не было показано в плейлисте
+        public bool HasBeenShown { get; set; } // «показывался»: ставится автоматически при формировании и сохранении ряда
 
-        public string? HelperTag { get; set; } // вспомогательный тег для поиска видео по определенным критериям (например, по теме, жанру, автору и т.д.)
+        public string? HelperTag { get; set; } // вспомогательная пометка/комментарий для фильтрации и ручной проверки
 
+        /// <summary>Длительность известна (больше нуля). Не сохраняется в JSON.</summary>
+        [JsonIgnore]
+        public bool HasKnownDuration => Duration > TimeSpan.Zero;
 
         public bool IsActiveOn(DateOnly date)
         {

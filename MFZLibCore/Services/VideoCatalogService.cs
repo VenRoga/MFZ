@@ -1,28 +1,58 @@
-﻿using System.Diagnostics;
-using System.Text;
+﻿using System.Text;
+using MFZLibCore.Classes;
 using MFZLibCore.Classes.BaseClasses;
 using MFZLibCore.Interfaces;
 
 namespace MFZLibCore.Services;
 
+/// <summary>
+/// Разбор видеофайлов для каталога. Длительность читается
+/// </summary>
 public class VideoCatalogService : IVideoCatalogService
 {
     private const string Mp4Extension = ".mp4";
-
-    /// <summary>
-    /// Метка в Video.HelperTag: длительность не удалось прочитать из файла,
-    /// пользователь должен ввести её вручную в UI.
-    /// </summary>
-    public const string DurationUnknownTag = "duration-unknown";
-
-    // ---------------------------------------------------------------
     // Импорт
-    // ---------------------------------------------------------------
-    public Task<List<Video>> ImportFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default)
+    public Task<CatalogImportResult> ImportFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(filePaths);
 
-        var result = new List<Video>();
+        // Чтение заголовков — работа с диском, поэтому не в потоке интерфейса
+        return Task.Run(() => ImportCore(filePaths, ct), ct);
+    }
+
+    public Task<CatalogImportResult> ImportFolderAsync(
+        string folderPath,
+        bool recursive,
+        CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
+
+        return Task.Run(() =>
+        {
+            if (!Directory.Exists(folderPath))
+            {
+                var empty = new CatalogImportResult();
+                empty.Missing.Add(folderPath);
+                return empty;
+            }
+
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = recursive,
+                IgnoreInaccessible = true, // папки без прав доступа пропускаются, а не прерывают импорт
+                AttributesToSkip = FileAttributes.Hidden | FileAttributes.System
+            };
+
+            return ImportCore(Directory.EnumerateFiles(folderPath, "*", options), ct);
+        }, ct);
+    }
+
+    public bool IsSupportedFile(string filePath)
+        => string.Equals(Path.GetExtension(filePath), Mp4Extension, StringComparison.OrdinalIgnoreCase);
+
+    private CatalogImportResult ImportCore(IEnumerable<string> filePaths, CancellationToken ct)
+    {
+        var result = new CatalogImportResult();
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var file in filePaths)
@@ -32,38 +62,42 @@ public class VideoCatalogService : IVideoCatalogService
             if (string.IsNullOrWhiteSpace(file))
                 continue;
 
-            if (!string.Equals(Path.GetExtension(file), Mp4Extension, StringComparison.OrdinalIgnoreCase))
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(file);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                result.Missing.Add(file);
                 continue;
+            }
 
-            var fullPath = Path.GetFullPath(file);
             if (!seenPaths.Add(fullPath))
                 continue;
 
-            result.Add(CreateVideo(fullPath));
+            if (!IsSupportedFile(fullPath))
+            {
+                result.Unsupported.Add(fullPath);
+                continue;
+            }
+
+            if (!File.Exists(fullPath))
+            {
+                result.Missing.Add(fullPath);
+                continue;
+            }
+
+            result.Videos.Add(CreateVideo(fullPath));
         }
 
-        return Task.FromResult(result);
-    }
-
-    public Task<List<Video>> ImportFolderAsync(
-        string folderPath,
-        bool recursive = false,
-        CancellationToken ct = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
-
-        if (!Directory.Exists(folderPath))
-            return Task.FromResult(new List<Video>());
-
-        var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-        return ImportFilesAsync(Directory.EnumerateFiles(folderPath, "*", option), ct);
+        return result;
     }
 
     private static Video CreateVideo(string file)
     {
+        // Неизвестная длительность хранится как TimeSpan.Zero. Такой ролик не попадает в автосборку, пока не укажут длительность вручную
         var duration = TryReadMp4Duration(file);
-
-        // Нулевая/отрицательная длительность тоже считается неизвестной
         if (duration is { } d && d <= TimeSpan.Zero)
             duration = null;
 
@@ -77,35 +111,12 @@ public class VideoCatalogService : IVideoCatalogService
             EndDate = null,
             PriorityGroup = 4,
             IsMandatory = false,
-            IsShown = false,
-            HelperTag = duration is null ? DurationUnknownTag : null
+            HasBeenShown = false,
+            HelperTag = null
         };
     }
 
-    // ---------------------------------------------------------------
-    // Интеграция с проводником Windows
-    // ---------------------------------------------------------------
-    public void RevealInExplorer(string filePath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-
-        var fullPath = Path.GetFullPath(filePath);
-        if (!File.Exists(fullPath))
-            throw new FileNotFoundException("Видеофайл не найден.", fullPath);
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            Arguments = $"/select,\"{fullPath}\"",
-            UseShellExecute = true
-        };
-
-        Process.Start(psi);
-    }
-
-    // ---------------------------------------------------------------
     // Чтение длительности
-    // ---------------------------------------------------------------
     public TimeSpan? ReadDuration(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
@@ -118,9 +129,6 @@ public class VideoCatalogService : IVideoCatalogService
         return duration;
     }
 
-    // ---------------------------------------------------------------
-    // MP4: разбор атома moov -> mvhd
-    // ---------------------------------------------------------------
     private static TimeSpan? TryReadMp4Duration(string filePath)
     {
         try
@@ -160,7 +168,7 @@ public class VideoCatalogService : IVideoCatalogService
                                 return null;
 
                             byte version = br.ReadByte();
-                            br.ReadBytes(3); // flags
+                            br.ReadBytes(3); // флаги
 
                             uint timescale;
                             double durationSeconds;
@@ -170,10 +178,10 @@ public class VideoCatalogService : IVideoCatalogService
                                 if (childEnd - fs.Position < 28)
                                     return null;
 
-                                br.ReadBytes(16); // creation + modification (64-bit)
+                                br.ReadBytes(16); // creation + modification 
                                 timescale = ReadUInt32BE(br);
                                 ulong duration = ReadUInt64BE(br);
-                                if (timescale == 0) return null;
+                                if (timescale == 0 || duration == ulong.MaxValue) return null; // MaxValue — «длительность не задана»
                                 durationSeconds = duration / (double)timescale;
                             }
                             else
@@ -181,10 +189,10 @@ public class VideoCatalogService : IVideoCatalogService
                                 if (childEnd - fs.Position < 16)
                                     return null;
 
-                                br.ReadBytes(8); // creation + modification (32-bit)
+                                br.ReadBytes(8); // creation + modification 
                                 timescale = ReadUInt32BE(br);
                                 uint duration = ReadUInt32BE(br);
-                                if (timescale == 0) return null;
+                                if (timescale == 0 || duration == uint.MaxValue) return null; // MaxValue — «длительность не задана»
                                 durationSeconds = duration / (double)timescale;
                             }
 
@@ -246,9 +254,7 @@ public class VideoCatalogService : IVideoCatalogService
         return true;
     }
 
-    // ---------------------------------------------------------------
-    // Низкоуровневое чтение
-    // ---------------------------------------------------------------
+    // Чтение
     private static string ReadFourCC(BinaryReader br)
     {
         var b = br.ReadBytes(4);

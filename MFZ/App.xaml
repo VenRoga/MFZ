@@ -1,9 +1,18 @@
 ﻿<Application x:Class="MFZ.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:MFZ"
-             StartupUri="MainWindow.xaml">
+             xmlns:conv="clr-namespace:MFZ.Converters"
+             ShutdownMode="OnMainWindowClose">
+    <!-- StartupUri не задан: главное окно создаётся в App.OnStartup через контейнер зависимостей -->
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Цвета и стили всех окон -->
+                <ResourceDictionary Source="Themes/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:GroupToBrushConverter x:Key="GroupToBrush" />
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

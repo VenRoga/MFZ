@@ -1,0 +1,53 @@
+﻿<Window x:Class="MFZ.Views.NewVideoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:MFZ.ViewModels"
+        xmlns:views="clr-namespace:MFZ.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:VideoEditorViewModel, IsDesignTimeCreatable=False}"
+        Style="{StaticResource AppWindow}" Background="{StaticResource CardBrush}"
+        Title="Новый ролик в видеоряд"
+        Width="620" SizeToContent="Height" MinWidth="540"
+        MaxHeight="{x:Static SystemParameters.MaximizedPrimaryScreenHeight}"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+    <!-- Карточка только что загруженного ролика: после «Добавить» он встаёт в текущий ряд -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="28,26,28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource IconTile}" Width="44" Height="44" CornerRadius="10" VerticalAlignment="Top">
+                <TextBlock Text="&#xE898;" Style="{StaticResource Icon}" FontSize="20" HorizontalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="18,0,0,0">
+                <TextBlock Text="Новый ролик" Style="{StaticResource SectionTitle}" />
+                <TextBlock Style="{StaticResource Muted}" LineHeight="22" Margin="0,6,0,0"
+                           Text="Проверьте название и длительность, укажите группу и период показа. После этого ролик встанет в текущий видеоряд." />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer x:Name="FormScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,22,24,22">
+            <views:VideoCardForm />
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource CardLineBrush}"
+                BorderThickness="0,1,0,0" Padding="24,16">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="AddButton" Style="{StaticResource PrimaryBtn}" Tag="&#xE710;" Content="Добавить в видеоряд"
+                        MinWidth="180" Click="Add_Click" />
+                <Button Style="{StaticResource Btn}" Content="Не добавлять" MinWidth="130" Margin="8,0,0,0" IsCancel="True"
+                        ToolTip="Ролик останется в каталоге, но в видеоряд не попадёт" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

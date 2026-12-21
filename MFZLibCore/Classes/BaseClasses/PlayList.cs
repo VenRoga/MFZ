@@ -1,23 +1,47 @@
-﻿namespace MFZLibCore.Classes.BaseClasses
+﻿using System.Text.Json.Serialization;
+using MFZLib.Enums;
+using MFZLib.Rules;
+
+namespace MFZLibCore.Classes.BaseClasses
 {
     /// <summary>
-    /// представлеение видеоряда
+    /// Видеоряд на дату показа (файл в папке playlists).
     /// </summary>
     public class PlayList
     {
-        public Guid Id { get; set; } = Guid.NewGuid(); // уникальный идентификатор плейлиста
-        public DateOnly ShowDate { get; set; } // дата показа плейлиста
-        public TimeSpan TargetDuration { get; set; } = TimeSpan.FromMinutes(15); //сколько вообще надо минут
-        public TimeSpan AllowedDeviation { get; set; } = TimeSpan.FromSeconds(30); //сколько можно отклониться от целевой длительности
+        public Guid Id { get; set; } = Guid.NewGuid(); // уникальный идентификатор ряда
+        public DateOnly ShowDate { get; set; } // дата, на которую проверяется ряд (для текущего ряда — сегодня)
+        public TimeSpan TargetDuration { get; set; } = Settings.DefaultTargetDuration; // целевая длительность
+        public TimeSpan AllowedDeviation { get; set; } = Settings.DefaultAllowedDeviation; // допуск ±
 
-        public List<PlayListSlot> Slots { get; set; } = []; //список слотов плейлиста, каждый слот содержит видео и его источник
+        public List<PlayListSlot> Slots { get; set; } = []; // ролики ряда по порядку
 
-        public List<string> Warnings { get; set; } = []; // список предупреждений, которые могут возникнуть при построении плейлиста (например, если не удалось найти видеофайл)
+        public List<string> Warnings { get; set; } = []; // предупреждения на момент формирования/сохранения
 
-        public TimeSpan TotalDuration => TimeSpan.FromTicks(Slots.Sum(s => s.Video.Duration.Ticks)); // общая длительность всех видео в плейлисте
-        public TimeSpan Deviation => TotalDuration - TargetDuration; // отклонение от целевой длительности (может быть отрицательным, если плейлист короче целевой длительности)
+        public DateTime? SavedAt { get; set; } // когда ряд сохранён (местное время)
 
-        public bool IsWithinTolerance => Deviation.Duration() <= AllowedDeviation; // проверка, находится ли отклонение в пределах допустимого диапазона
+        // Вычисляемые свойства в JSON не пишутся: они пересчитываются из Slots
+
+        [JsonIgnore]
+        public TimeSpan TotalDuration => TimeSpan.FromTicks(Slots.Sum(s => s.Video.Duration.Ticks));
+
+        [JsonIgnore]
+        public TimeSpan Deviation => TotalDuration - TargetDuration; // < 0 — ряд короче цели
+
+        [JsonIgnore]
+        public TimeSpan LowerBound => TargetDuration - AllowedDeviation;
+
+        [JsonIgnore]
+        public TimeSpan UpperBound => TargetDuration + AllowedDeviation;
+
+        [JsonIgnore]
+        public bool IsWithinTolerance => Deviation.Duration() <= AllowedDeviation;
+
+        [JsonIgnore]
+        public DurationStatusEnum Status =>
+            TotalDuration > UpperBound ? DurationStatusEnum.Overrun
+            : TotalDuration < LowerBound ? DurationStatusEnum.Underrun
+            : DurationStatusEnum.Normal;
 
         public void Reindex()
         {

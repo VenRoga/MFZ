@@ -1,24 +1,30 @@
-﻿using System.Text;
+﻿using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using MFZ.Controls;
+using MFZ.ViewModels;
 
 namespace MFZ
 {
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// Главное окно: боковое меню и разделы (Views/*Page.xaml). Логика — в MainViewModel;
+    /// здесь только тёмный заголовок окна и подтверждение закрытия.
     /// </summary>
     public partial class MainWindow : Window
     {
-        public MainWindow()
+        public MainWindow(MainViewModel viewModel)
         {
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             InitializeComponent();
+            DataContext = viewModel;
+            WindowTheme.UseDarkTitleBar(this);
+        }
+
+        public MainViewModel ViewModel { get; }
+
+        private void Window_Closing(object? sender, CancelEventArgs e)
+        {
+            if (!ViewModel.ConfirmClose())
+                e.Cancel = true;
         }
     }
 }

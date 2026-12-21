@@ -6,12 +6,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Folder Include="Dtos\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Enums\SlotSourceEnum.cs" />
-  </ItemGroup>
-
 </Project>

@@ -3,10 +3,137 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MFZ"
+        xmlns:vm="clr-namespace:MFZ.ViewModels"
+        xmlns:controls="clr-namespace:MFZ.Controls"
+        xmlns:views="clr-namespace:MFZ.Views"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}"
+        Style="{StaticResource AppWindow}"
+        Title="MFZ — Формирование видеоряда"
+        Height="860" Width="1360" MinHeight="720" MinWidth="1120"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
 
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <!-- Значок «идёт работа»: вращается, пока программа читает или пишет данные -->
+        <Style x:Key="BusySpinner" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+            <Setter Property="Text" Value="&#xE895;" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="Spin">
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                 From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="Spin" />
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== Боковое меню ===================== -->
+        <DockPanel Grid.Column="0" Margin="12,14,12,16">
+
+            <StackPanel DockPanel.Dock="Top">
+                <StackPanel Orientation="Horizontal" Margin="8,4,0,28">
+                    <Border Width="36" Height="36" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="&#xE714;" Style="{StaticResource Icon}" FontSize="17"
+                                   Foreground="{StaticResource OnAccentBrush}" HorizontalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="MFZ" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Формирование видеоряда" Style="{StaticResource Caption}" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+
+                <controls:NavButton Icon="&#xE8FD;" Content="Видеоряд"
+                                    Command="{Binding ShowPlaylistPageCommand}"
+                                    IsSelected="{Binding IsPlaylistPage, Mode=OneWay}" />
+                <controls:NavButton Icon="&#xE8F1;" Content="Каталог роликов"
+                                    Command="{Binding ShowCatalogPageCommand}"
+                                    IsSelected="{Binding IsCatalogPage, Mode=OneWay}" />
+                <controls:NavButton Icon="&#xE8DE;" Content="Выгрузка в папки"
+                                    Command="{Binding ShowExportPageCommand}"
+                                    IsSelected="{Binding IsExportPage, Mode=OneWay}" />
+                <controls:NavButton Icon="&#xE81C;" Content="Архив"
+                                    Command="{Binding ShowArchivePageCommand}"
+                                    IsSelected="{Binding IsArchivePage, Mode=OneWay}" />
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Bottom">
+                <controls:NavButton Icon="&#xE713;" Content="Настройки"
+                                    Command="{Binding ShowSettingsPageCommand}"
+                                    IsSelected="{Binding IsSettingsPage, Mode=OneWay}" Margin="0,0,0,10" />
+
+                <!-- Папка каталога -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardLineBrush}" BorderThickness="1"
+                        CornerRadius="8" Padding="14,12,8,8">
+                    <StackPanel>
+                        <TextBlock Text="Папка каталога" Style="{StaticResource Caption}" FontSize="12" />
+                        <TextBlock Text="{Binding CatalogFolderName}" ToolTip="{Binding CatalogFolderText}"
+                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,3,6,6" />
+                        <Button Style="{StaticResource SubtleBtn}" Tag="&#xE838;" Content="Сменить папку"
+                                Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left" Margin="-12,0,0,0"
+                                FontSize="13" Padding="12,5" MinHeight="30" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Border />
+        </DockPanel>
+
+        <!-- ===================== Разделы ===================== -->
+        <Border Grid.Column="1" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource LayerLineBrush}"
+                BorderThickness="1,1,0,0" CornerRadius="10,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="32,26,32,18">
+                    <views:PlaylistPage Visibility="{Binding IsPlaylistPage, Converter={StaticResource BoolToVisibility}}" />
+                    <views:CatalogPage Visibility="{Binding IsCatalogPage, Converter={StaticResource BoolToVisibility}}" />
+                    <views:ExportPage Visibility="{Binding IsExportPage, Converter={StaticResource BoolToVisibility}}" />
+                    <Grid Visibility="{Binding IsArchivePage, Converter={StaticResource BoolToVisibility}}">
+                        <views:ArchivePage DataContext="{Binding ArchivePage}" />
+                    </Grid>
+                    <Grid Visibility="{Binding IsSettingsPage, Converter={StaticResource BoolToVisibility}}">
+                        <views:SettingsPage DataContext="{Binding SettingsPage}" />
+                    </Grid>
+                </Grid>
+
+                <!-- Строка состояния: что программа только что сделала -->
+                <Border Grid.Row="1" BorderBrush="{StaticResource LayerLineBrush}" BorderThickness="0,1,0,0" Padding="32,9">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource BusySpinner}" Foreground="{StaticResource MutedBrush}" Margin="0,0,10,0">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform />
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
 </Window>
